@@ -94,7 +94,7 @@ public class DefaultProjectDependenciesConverter implements ProjectDependenciesC
             // Generate the tree, removing excluded and filtered nodes
             final Set<String> loggedFilteredArtifacts = new HashSet<>();
 
-            buildDependencyGraphNode(dependencies, root, null, null, loggedFilteredArtifacts);
+            buildDependencyGraphNode(dependencies, root, null, null, loggedFilteredArtifacts, false);
         } catch (DependencyCollectorBuilderException e) {
             // When executing makeAggregateBom, some projects may not yet be built. Workaround is to warn on this
             // rather than throwing an exception https://github.com/CycloneDX/cyclonedx-maven-plugin/issues/55
@@ -142,37 +142,18 @@ public class DefaultProjectDependenciesConverter implements ProjectDependenciesC
         }
     }
 
-    private boolean isFilteredNode(final DependencyNode node, final Set<String> loggedFilteredArtifacts) {
+    private boolean isFilteredNode(final DependencyNode node, final Set<String> loggedFilteredArtifacts,
+            boolean useResolvedScope) {
         final Map<?, ?> nodeData = node.getData();
         final String originalScope = (String)nodeData.get(ConflictResolver.NODE_DATA_ORIGINAL_SCOPE);
         final String scope;
-        if (originalScope != null) {
+        if (!useResolvedScope && originalScope != null) {
             scope = originalScope;
         } else {
             scope = node.getDependency().getScope();
         }
 
-        final Boolean scoped ;
-        switch (scope) {
-            case Artifact.SCOPE_COMPILE:
-                scoped = include.compile;
-                break;
-            case Artifact.SCOPE_PROVIDED:
-                scoped = include.provided;
-                break;
-            case Artifact.SCOPE_RUNTIME:
-                scoped = include.runtime;
-                break;
-            case Artifact.SCOPE_SYSTEM:
-                scoped = include.system;
-                break;
-            case Artifact.SCOPE_TEST:
-                scoped = include.test;
-                break;
-            default:
-                scoped = Boolean.FALSE;
-        }
-        final boolean result = Boolean.FALSE.equals(scoped);
+        final boolean result = !isIncludedScope(scope);
         if (result && logger.isDebugEnabled()) {
             final String purl = modelConverter.generatePackageUrl(node.getArtifact());
             final String key = purl + ":" + originalScope + ":" + node.getDependency().getScope();
@@ -183,15 +164,37 @@ public class DefaultProjectDependenciesConverter implements ProjectDependenciesC
         return result;
     }
 
+    private boolean isIncludedScope(String scope) {
+        switch (scope) {
+            case Artifact.SCOPE_COMPILE:
+                return include.compile;
+            case Artifact.SCOPE_PROVIDED:
+                return include.provided;
+            case Artifact.SCOPE_RUNTIME:
+                return include.runtime;
+            case Artifact.SCOPE_SYSTEM:
+                return include.system;
+            case Artifact.SCOPE_TEST:
+                return include.test;
+            default:
+                return false;
+        }
+    }
+
     private boolean isExcludedNode(final DependencyNode node) {
         final String type = node.getArtifact().getProperties().get(ArtifactProperties.TYPE);
         return ((type == null) || excludeTypesSet.contains(type));
     }
 
     private void buildDependencyGraphNode(final Map<String, Dependency> dependencies, DependencyNode node,
-            final Dependency parent, final String parentClassifierlessPUrl, final Set<String> loggedFilteredArtifacts) {
+            final Dependency parent, final String parentClassifierlessPUrl, final Set<String> loggedFilteredArtifacts,
+            boolean useResolvedScope) {
 
-        if (isExcludedNode(node) || (parent != null && isFilteredNode(node, loggedFilteredArtifacts))) {
+        if (isExcludedNode(node)) {
+            return;
+        }
+        if (parent != null && isFilteredNode(node, loggedFilteredArtifacts, useResolvedScope)) {
+            addManagedDescendants(dependencies, node, parent, parentClassifierlessPUrl, loggedFilteredArtifacts);
             return;
         }
 
@@ -211,13 +214,35 @@ public class DefaultProjectDependenciesConverter implements ProjectDependenciesC
             final String nodeClassifierlessPUrl = modelConverter.generateClassifierlessPackageUrl(node.getArtifact());
             if (!nodeClassifierlessPUrl.equals(parentClassifierlessPUrl)) {
                 for (final DependencyNode childrenNode : node.getChildren()) {
-                    buildDependencyGraphNode(dependencies, childrenNode, topDependency, nodeClassifierlessPUrl, loggedFilteredArtifacts);
+                    buildDependencyGraphNode(dependencies, childrenNode, topDependency, nodeClassifierlessPUrl,
+                            loggedFilteredArtifacts, useResolvedScope);
                 }
             }
         }
 
         if (parent != null) {
             parent.addDependency(new Dependency(purl));
+        }
+    }
+
+    private void addManagedDescendants(Map<String, Dependency> dependencies, DependencyNode filtered,
+            Dependency parent, String parentClassifierlessPUrl, Set<String> loggedFilteredArtifacts) {
+        // Dependency management can give a descendant an included scope even when its parent is test-only.
+        // Keep that dependency reachable from the nearest ancestor represented in the BOM.
+        for (DependencyNode child : filtered.getChildren()) {
+            if (isExcludedNode(child)) {
+                continue;
+            }
+            DependencyNode winner = (DependencyNode) child.getData().get(ConflictResolver.NODE_DATA_WINNER);
+            DependencyNode resolved = winner == null ? child : winner;
+            if ((child.getManagedBits() & DependencyNode.MANAGED_SCOPE) != 0
+                    && isIncludedScope(child.getDependency().getScope())
+                    && isIncludedScope(resolved.getDependency().getScope())) {
+                buildDependencyGraphNode(dependencies, child, parent, parentClassifierlessPUrl,
+                        loggedFilteredArtifacts, true);
+            } else {
+                addManagedDescendants(dependencies, child, parent, parentClassifierlessPUrl, loggedFilteredArtifacts);
+            }
         }
     }
 

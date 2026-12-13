@@ -145,42 +145,39 @@ public class DefaultProjectDependenciesConverter implements ProjectDependenciesC
     private boolean isFilteredNode(final DependencyNode node, final Set<String> loggedFilteredArtifacts) {
         final Map<?, ?> nodeData = node.getData();
         final String originalScope = (String)nodeData.get(ConflictResolver.NODE_DATA_ORIGINAL_SCOPE);
-        final String scope;
-        if (originalScope != null) {
-            scope = originalScope;
-        } else {
-            scope = node.getDependency().getScope();
-        }
+        final String pathScope = (originalScope != null) ? originalScope : node.getDependency().getScope();
+        // the scope Maven resolves for the artifact is the one of the conflict winner: a dependency declared provided
+        // or test is not packaged, even if another dependency needs it in compile scope (#328)
+        final DependencyNode winner = (DependencyNode) nodeData.get(ConflictResolver.NODE_DATA_WINNER);
+        final String resolvedScope = (winner != null ? winner : node).getDependency().getScope();
 
-        final Boolean scoped ;
-        switch (scope) {
-            case Artifact.SCOPE_COMPILE:
-                scoped = include.compile;
-                break;
-            case Artifact.SCOPE_PROVIDED:
-                scoped = include.provided;
-                break;
-            case Artifact.SCOPE_RUNTIME:
-                scoped = include.runtime;
-                break;
-            case Artifact.SCOPE_SYSTEM:
-                scoped = include.system;
-                break;
-            case Artifact.SCOPE_TEST:
-                scoped = include.test;
-                break;
-            default:
-                scoped = Boolean.FALSE;
-        }
-        final boolean result = Boolean.FALSE.equals(scoped);
+        final boolean result = !isIncludedScope(pathScope) || (include.resolved && !isIncludedScope(resolvedScope));
         if (result && logger.isDebugEnabled()) {
             final String purl = modelConverter.generatePackageUrl(node.getArtifact());
-            final String key = purl + ":" + originalScope + ":" + node.getDependency().getScope();
+            final String key = purl + ":" + originalScope + ":" + node.getDependency().getScope() + ":" + resolvedScope;
             if (loggedFilteredArtifacts.add(key)) {
-                logger.debug("Filtering " + purl + " with original scope " + originalScope + " and scope " + node.getDependency().getScope());
+                logger.debug("Filtering " + purl + " with original scope " + originalScope + ", scope "
+                        + node.getDependency().getScope() + " and resolved scope " + resolvedScope);
             }
         }
         return result;
+    }
+
+    private boolean isIncludedScope(final String scope) {
+        switch (scope) {
+            case Artifact.SCOPE_COMPILE:
+                return include.compile;
+            case Artifact.SCOPE_PROVIDED:
+                return include.provided;
+            case Artifact.SCOPE_RUNTIME:
+                return include.runtime;
+            case Artifact.SCOPE_SYSTEM:
+                return include.system;
+            case Artifact.SCOPE_TEST:
+                return include.test;
+            default:
+                return false;
+        }
     }
 
     private boolean isExcludedNode(final DependencyNode node) {

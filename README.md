@@ -52,6 +52,7 @@ Default Values
             <includeRuntimeScope>true</includeRuntimeScope>
             <includeSystemScope>true</includeSystemScope>
             <includeTestScope>false</includeTestScope>
+            <useResolvedScope>false</useResolvedScope><!-- = ${cyclonedx.useResolvedScope} -->
             <includeLicenseText>false</includeLicenseText>
             <outputReactorProjects>true</outputReactorProjects>
             <outputFormat>all</outputFormat>

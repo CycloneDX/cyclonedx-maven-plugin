@@ -51,13 +51,22 @@ public interface ProjectDependenciesConverter {
         public final boolean runtime;
         public final boolean test;
         public final boolean system;
+        /**
+         * Filter dependencies by the scope Maven resolves for them, not only by the scope of the path that reached them.
+         */
+        public final boolean resolved;
 
         public MavenDependencyScopes(boolean compile, boolean provided, boolean runtime, boolean test, boolean system) {
+            this(compile, provided, runtime, test, system, false);
+        }
+
+        public MavenDependencyScopes(boolean compile, boolean provided, boolean runtime, boolean test, boolean system, boolean resolved) {
             this.compile = compile;
             this.provided = provided;
             this.runtime = runtime;
             this.test = test;
             this.system = system;
+            this.resolved = resolved;
         }
     }
 

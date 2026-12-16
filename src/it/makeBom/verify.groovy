@@ -4,7 +4,8 @@ File bomFileJson = new File(basedir, "target/bom.json")
 assert bomFileXml.exists()
 assert bomFileJson.exists()
 
-assert bomFileXml.text.contains('<reference type="website">\n' +
+// normalize line endings: the BOM is written with the platform line separator (CRLF on Windows)
+assert bomFileXml.text.normalize().contains('<reference type="website">\n' +
         '          <url>https://github.com/CycloneDX/cyclonedx-maven-plugin</url>\n' +
         '        </reference>')
 

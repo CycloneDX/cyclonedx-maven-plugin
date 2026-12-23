@@ -160,6 +160,18 @@ public abstract class BaseCycloneDxMojo extends AbstractMojo {
     private boolean includeSystemScope;
 
     /**
+     * Should Maven dependencies be included by the scope Maven resolves for them, as maven-war-plugin and
+     * maven-ear-plugin do when they package dependencies? A dependency the project declares with an excluded scope
+     * (e.g. provided or test) is then left out, even if another dependency needs it in an included scope.
+     * By default a dependency is included if a path with an included scope reaches it, which describes what a project
+     * depending on this artifact gets.
+     *
+     * @since 2.10.0
+     */
+    @Parameter(property = "cyclonedx.useResolvedScope", defaultValue = "false", required = false)
+    private boolean useResolvedScope;
+
+    /**
      * Should license text be included in bom?
      *
      * @since 2.1.0
@@ -477,7 +489,7 @@ public abstract class BaseCycloneDxMojo extends AbstractMojo {
     }
 
     protected BomDependencies extractBOMDependencies(MavenProject mavenProject) throws MojoExecutionException {
-        ProjectDependenciesConverter.MavenDependencyScopes include = new ProjectDependenciesConverter.MavenDependencyScopes(includeCompileScope, includeProvidedScope, includeRuntimeScope, includeTestScope, includeSystemScope);
+        ProjectDependenciesConverter.MavenDependencyScopes include = new ProjectDependenciesConverter.MavenDependencyScopes(includeCompileScope, includeProvidedScope, includeRuntimeScope, includeTestScope, includeSystemScope, useResolvedScope);
         return projectDependenciesConverter.extractBOMDependencies(mavenProject, include, excludeTypes);
     }
 

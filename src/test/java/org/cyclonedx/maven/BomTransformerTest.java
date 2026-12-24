@@ -24,41 +24,57 @@ import org.apache.maven.artifact.handler.DefaultArtifactHandler;
 import org.cyclonedx.maven.transformers.SpringBootRepackageTransformer;
 import org.cyclonedx.maven.transformers.WarTransformer;
 import org.cyclonedx.model.Component;
+import org.cyclonedx.model.Evidence;
 import org.cyclonedx.model.Pedigree;
+import org.cyclonedx.model.component.evidence.Occurrence;
 import org.junit.jupiter.api.Test;
 
+import java.io.File;
 import java.util.Arrays;
 
+import static java.util.Collections.singletonList;
 import static java.util.Collections.singletonMap;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BomTransformerTest {
     @Test
-    void systemScopeClearsPreviousPackagingNotes() {
+    void systemScopeClearsOnlyGeneratedOccurrences() {
         for (BomTransformer transformer : Arrays.asList(new WarTransformer(), new SpringBootRepackageTransformer())) {
             Component component = new Component();
+            Occurrence existing = new Occurrence();
+            existing.setLocation("source/pom.xml");
+            component.setEvidence(new Evidence());
+            component.getEvidence().addOccurrence(existing);
             Artifact artifact = new DefaultArtifact("org.example", "lib", "1", Artifact.SCOPE_COMPILE,
                     "jar", null, new DefaultArtifactHandler("jar"));
+            artifact.setFile(new File("repo/lib-1.jar"));
             transformer.transform(null, new Component(), singletonMap("lib", component), singletonMap("lib", artifact));
-            assertNotNull(component.getPedigree().getNotes());
+            assertEquals(2, component.getEvidence().getOccurrences().size());
 
             artifact.setScope(Artifact.SCOPE_SYSTEM);
             transformer.transform(null, new Component(), singletonMap("lib", component), singletonMap("lib", artifact));
             assertTrue(component.getIsExternal());
-            assertNull(component.getPedigree().getNotes());
+            assertEquals(singletonList(existing), component.getEvidence().getOccurrences());
         }
     }
 
     @Test
-    void markingExternalPreservesUnrelatedNotes() {
+    void packagingPreservesUnrelatedNotes() {
         Component component = new Component();
         component.setPedigree(new Pedigree());
         component.getPedigree().setNotes("Patched by vendor");
 
+        Artifact artifact = new DefaultArtifact("org.example", "lib", "1", Artifact.SCOPE_COMPILE,
+                "jar", "tests", new DefaultArtifactHandler("jar"));
+        artifact.setFile(new File("repo/lib-1-tests.jar"));
+        BomTransformer.markEmbedded(component, artifact, "WEB-INF/lib/");
+        BomTransformer.markEmbedded(component, artifact, "BOOT-INF/lib/");
+        assertEquals(1, component.getEvidence().getOccurrences().size());
+        assertEquals("BOOT-INF/lib/lib-1-tests.jar", component.getEvidence().getOccurrences().get(0).getLocation());
         BomTransformer.markExternal(component);
+        assertNull(component.getEvidence());
 
         assertEquals("Patched by vendor", component.getPedigree().getNotes());
     }

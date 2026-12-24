@@ -420,6 +420,8 @@ public abstract class BaseCycloneDxMojo extends AbstractMojo {
                 Lifecycles lifecycles = new Lifecycles();
                 lifecycles.setLifecycleChoice(Collections.singletonList(build));
                 metadata.setLifecycles(lifecycles);
+            } else {
+                components.forEach(ArchiveOccurrence::clear);
             }
 
             if (schemaVersion().getVersion() >= 1.7) {

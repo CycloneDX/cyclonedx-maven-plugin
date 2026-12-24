@@ -50,7 +50,7 @@ public class SpringBootRepackageTransformer implements BomTransformer {
             c.setIsExternal(false);
             Pedigree p = new Pedigree();
             c.setPedigree(p);
-            p.setNotes("stored in BOOT-INF/lib/");
+            p.setNotes(BOOT_LOCATION);
         });
 
         // TODO should it also contain the fact that the boot loader has been shaded?

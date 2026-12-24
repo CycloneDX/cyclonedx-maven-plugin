@@ -49,7 +49,7 @@ public class WarTransformer implements BomTransformer {
             c.setIsExternal(false);
             Pedigree p = new Pedigree();
             c.setPedigree(p);
-            p.setNotes("stored in WEB-INF/lib/");
+            p.setNotes(WAR_LOCATION);
         });
 
         // TODO manage advanced configurations of the goal https://maven.apache.org/plugins/maven-war-plugin/war-mojo.html

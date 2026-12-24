@@ -21,6 +21,7 @@ package org.cyclonedx.maven;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.plugin.MojoExecution;
 import org.cyclonedx.model.Component;
+import org.cyclonedx.model.Pedigree;
 
 import java.util.Map;
 
@@ -28,6 +29,9 @@ import java.util.Map;
  * Update Bom Components to match a plugin that has an impact on SBOM.
  */
 public interface BomTransformer {
+    String WAR_LOCATION = "stored in WEB-INF/lib/";
+    String BOOT_LOCATION = "stored in BOOT-INF/lib/";
+
     /**
      * Based on goal execution configuration, adapt the component that represents the project being build and/or
      * the components that are extracted from Maven dependencies.
@@ -41,6 +45,10 @@ public interface BomTransformer {
             Map<String, Component> components, Map<String, Artifact> artifacts);
 
     static void markExternal(Component component) {
+        Pedigree pedigree = component.getPedigree();
+        if (pedigree != null && (WAR_LOCATION.equals(pedigree.getNotes()) || BOOT_LOCATION.equals(pedigree.getNotes()))) {
+            pedigree.setNotes(null);
+        }
         component.setIsExternal(true);
         // Maven consumers may override the requested version.
         component.setVersionRange("vers:maven/*");

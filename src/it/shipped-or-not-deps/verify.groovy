@@ -4,6 +4,8 @@ File aggregateBom = new File(basedir, "target/bom.json")
 assert aggregateBom.exists() : "aggregate BOM was not generated"
 
 def bom = new JsonSlurper().parse(aggregateBom)
+assert !bom.components.any { it.isExternal && it.pedigree?.notes in ['stored in WEB-INF/lib/', 'stored in BOOT-INF/lib/'] }
+
 def war = bom.components.find { component ->
     component.purl == "pkg:maven/org.cyclonedx.its/war@1.0-SNAPSHOT?type=war"
 }

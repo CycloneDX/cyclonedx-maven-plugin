@@ -18,6 +18,7 @@
  */
 package org.cyclonedx.maven.transformers;
 
+import org.apache.maven.artifact.Artifact;
 import org.apache.maven.plugin.MojoExecution;
 import org.cyclonedx.maven.BomTransformer;
 import org.cyclonedx.model.Component;
@@ -34,14 +35,11 @@ public class JarTransformer implements BomTransformer {
     private static final Logger LOG = LoggerFactory.getLogger(JarTransformer.class);
 
     @Override
-    public void transform(MojoExecution execution, Component metadataComponent, Map<String, Component> components) {
+    public void transform(MojoExecution execution, Component metadataComponent,
+            Map<String, Component> components, Map<String, Artifact> artifacts) {
         // TODO improve aggregate behaviour, as changing component type breaks unit test 521
         //metadataComponent.setType(Component.Type.LIBRARY);
 
-        components.values().forEach(c -> {
-            c.setIsExternal(true);
-            // no syntax to clarify that there is a preferred version, even if it can be replaced by any
-            c.setVersionRange("vers:maven/*");
-        });
+        components.values().forEach(BomTransformer::markExternal);
     }
 }

@@ -18,10 +18,10 @@
  */
 package org.cyclonedx.maven.transformers;
 
+import org.apache.maven.artifact.Artifact;
 import org.apache.maven.plugin.MojoExecution;
 import org.cyclonedx.maven.BomTransformer;
 import org.cyclonedx.model.Component;
-import org.cyclonedx.model.Pedigree;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,14 +35,19 @@ public class SpringBootRepackageTransformer implements BomTransformer {
     private static final Logger LOG = LoggerFactory.getLogger(SpringBootRepackageTransformer.class);
 
     @Override
-    public void transform(MojoExecution execution, Component metadataComponent, Map<String, Component> components) {
+    public void transform(MojoExecution execution, Component metadataComponent,
+            Map<String, Component> components, Map<String, Artifact> artifacts) {
         metadataComponent.setType(Component.Type.APPLICATION);
 
-        components.values().forEach(c -> {
-            c.setIsExternal(false);
-            Pedigree p = new Pedigree();
-            c.setPedigree(p);
-            p.setNotes("stored in BOOT-INF/lib/");
+        components.forEach((purl, c) -> {
+            Artifact artifact = artifacts.get(purl);
+            String scope = artifact.getScope();
+            if (!(Artifact.SCOPE_COMPILE.equals(scope) || Artifact.SCOPE_RUNTIME.equals(scope)
+                    || Artifact.SCOPE_PROVIDED.equals(scope))) {
+                BomTransformer.markExternal(c);
+                return;
+            }
+            BomTransformer.markEmbedded(c, artifact, "BOOT-INF/lib/");
         });
 
         // TODO should it also contain the fact that the boot loader has been shaded?

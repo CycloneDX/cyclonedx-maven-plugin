@@ -78,6 +78,9 @@
                 <groupId>org.cyclonedx</groupId>
                 <artifactId>cyclonedx-maven-plugin</artifactId>
                 <version>@project.version@</version>
+                <configuration>
+                    <includeTestScope>true</includeTestScope>
+                </configuration>
                 <executions>
                     <execution>
                         <id>cyclonedx-makeAggregateBom</id>

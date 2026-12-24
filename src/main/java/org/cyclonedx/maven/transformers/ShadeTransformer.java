@@ -18,6 +18,7 @@
  */
 package org.cyclonedx.maven.transformers;
 
+import org.apache.maven.artifact.Artifact;
 import org.apache.maven.plugin.MojoExecution;
 import org.cyclonedx.maven.BomTransformer;
 import org.cyclonedx.model.Component;
@@ -34,7 +35,8 @@ public class ShadeTransformer implements BomTransformer {
     private static final Logger LOG = LoggerFactory.getLogger(ShadeTransformer.class);
 
     @Override
-    public void transform(MojoExecution execution, Component metadataComponent, Map<String, Component> components) {
+    public void transform(MojoExecution execution, Component metadataComponent,
+            Map<String, Component> components, Map<String, Artifact> artifacts) {
         LOG.info("Work in progress: Shade transformer not yet implemented");
         // TODO manage flexible configurations of the goal https://maven.apache.org/plugins/maven-shade-plugin/shade-mojo.html
     }

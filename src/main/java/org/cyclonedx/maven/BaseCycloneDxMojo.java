@@ -662,11 +662,12 @@ public abstract class BaseCycloneDxMojo extends AbstractMojo {
     /**
      * Transform Bom content based on plugins goals executions bound to Maven build lifecycle of the supplied project.
      */
-    protected void transformBom(final MavenProject mavenProject, final Component metadataComponent, final Map<String, Component> components) throws MojoExecutionException {
+    protected void transformBom(final MavenProject mavenProject, final Component metadataComponent,
+            final Map<String, Component> components, final Map<String, Artifact> artifacts) throws MojoExecutionException {
         for(MojoExecution execution: calculateExecutionPlan(mavenProject)) {
             BomTransformer transformer = transformers.get(execution.getPlugin().getKey() + ':' + execution.getGoal());
             if (transformer != null) {
-                transformer.transform(execution, metadataComponent, components);
+                transformer.transform(execution, metadataComponent, components, artifacts);
             }
         }
     }

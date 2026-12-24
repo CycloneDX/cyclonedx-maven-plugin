@@ -18,6 +18,7 @@
  */
 package org.cyclonedx.maven;
 
+import org.apache.maven.artifact.Artifact;
 import org.apache.maven.plugin.MojoExecution;
 import org.cyclonedx.model.Component;
 
@@ -33,7 +34,15 @@ public interface BomTransformer {
      *
      * @param execution goal execution from build lifecycle
      * @param metadataComponent component of the project that and will be kept as metadata component in the final Bom
-     * @param components components of the Bom
+     * @param components components keyed by package URL
+     * @param artifacts resolved Maven artifacts keyed by the same package URLs
      */
-    void transform(MojoExecution execution, Component metadataComponent, Map<String, Component> components);
+    void transform(MojoExecution execution, Component metadataComponent,
+            Map<String, Component> components, Map<String, Artifact> artifacts);
+
+    static void markExternal(Component component) {
+        component.setIsExternal(true);
+        // Maven consumers may override the requested version.
+        component.setVersionRange("vers:maven/*");
+    }
 }
